@@ -1,8 +1,9 @@
+
 module.exports = {
-    command: 'طرد_الكل',
-    aliases: ['خرج_الكل'],
+    command: 'قبول_مصري',
+    aliases: ['قبولالكل'],
     category: 'اوامـࢪ الـجـࢪوبـات',
-    description: 'يطرد كل أعضاء الجروب',
+    description: 'قبول طلبات انضمام المصريين فقط',
     groupOnly: true,
     adminOnly: true,
     ownerOnly: true,
@@ -11,45 +12,49 @@ module.exports = {
 
         const chatId = context.chatId || message.key.remoteJid;
 
-        const metadata = await sock.groupMetadata(chatId);
-        const participants = metadata.participants || [];
+        try {
 
-        const botJid = sock.user.id;
-        const sender = message.key.participant || message.key.remoteJid;
+            const requests = await sock.groupRequestParticipantsList(chatId);
 
-        const users = participants
-        .filter(p => p.id !== botJid && p.id !== sender)
-        .map(p => p.id);
-
-        if (users.length === 0) {
-            await sock.sendMessage(chatId,{
-                text:"مفيش أعضاء أقدر أطردهم 👀"
-            },{quoted:message})
-            return;
-        }
-
-        await sock.sendMessage(chatId,{
-            text:`بدأ تنظيف الجروب 🧹\nعدد الأعضاء: ${users.length}`
-        },{quoted:message})
-
-        const batchSize = 5;
-
-        for (let i = 0; i < users.length; i += batchSize) {
-
-            const batch = users.slice(i, i + batchSize);
-
-            try {
-                await sock.groupParticipantsUpdate(chatId, batch, "remove");
-            } catch(e) {
-                console.log('Kick error:', e);
+            if (!requests || requests.length === 0) {
+                await sock.sendMessage(chatId,{
+                    text: "مفيش طلبات انضمام حاليا 👀"
+                },{quoted:message})
+                return;
             }
 
-            await new Promise(r => setTimeout(r, 1500));
-        }
+            // استخراج طلبات المصريين فقط
+            const egyptians = requests.filter(r => {
+                const number = r.jid.split('@')[0];
+                return number.startsWith('20');
+            });
 
-        await sock.sendMessage(chatId,{
-            text:"تم تنظيف الجروب بالكامل 🗑️😂"
-        })
+            if (egyptians.length === 0) {
+                await sock.sendMessage(chatId,{
+                    text: "مفيش طلبات انضمام من أرقام مصرية 🇪🇬"
+                },{quoted:message})
+                return;
+            }
+
+            const users = egyptians.map(r => r.jid);
+
+            await sock.groupRequestParticipantsUpdate(
+                chatId,
+                users,
+                "approve"
+            );
+
+            await sock.sendMessage(chatId,{
+                text: `تم قبول ${users.length} طلب انضمام مصري 🇪🇬✅`
+            },{quoted:message})
+
+        } catch(err){
+            console.log(err)
+
+            await sock.sendMessage(chatId,{
+                text: "حصل خطأ في قبول الطلبات 🙂"
+            },{quoted:message})
+        }
 
     }
 };
