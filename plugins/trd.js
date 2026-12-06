@@ -1,9 +1,9 @@
 
 module.exports = {
-    command: 'قبول_مصري',
+    command: 'مصري',
     aliases: ['قبولالكل'],
     category: 'اوامـࢪ الـجـࢪوبـات',
-    description: 'قبول طلبات انضمام المصريين فقط',
+    description: 'قبول طلبات المصريين فقط',
     groupOnly: true,
     adminOnly: true,
     ownerOnly: true,
@@ -17,22 +17,29 @@ module.exports = {
             const requests = await sock.groupRequestParticipantsList(chatId);
 
             if (!requests || requests.length === 0) {
-                await sock.sendMessage(chatId,{
+                await sock.sendMessage(chatId, {
                     text: "مفيش طلبات انضمام حاليا 👀"
-                },{quoted:message})
+                }, { quoted: message });
                 return;
             }
 
-            // استخراج طلبات المصريين فقط
+            // التحقق من أرقام الموبايل المصرية فقط
             const egyptians = requests.filter(r => {
+
+                if (!r.jid || !r.jid.endsWith('@s.whatsapp.net')) {
+                    return false;
+                }
+
                 const number = r.jid.split('@')[0];
-                return number.startsWith('20');
+
+                // كود مصر 20 + رقم موبايل مصري
+                return /^201[0125]\d{8}$/.test(number);
             });
 
             if (egyptians.length === 0) {
-                await sock.sendMessage(chatId,{
+                await sock.sendMessage(chatId, {
                     text: "مفيش طلبات انضمام من أرقام مصرية 🇪🇬"
-                },{quoted:message})
+                }, { quoted: message });
                 return;
             }
 
@@ -44,18 +51,16 @@ module.exports = {
                 "approve"
             );
 
-            await sock.sendMessage(chatId,{
-                text: `تم قبول ${users.length} طلب انضمام مصري 🇪🇬✅`
-            },{quoted:message})
+            await sock.sendMessage(chatId, {
+                text: `تم قبول ${users.length} طلب مصري فقط 🇪🇬✅`
+            }, { quoted: message });
 
-        } catch(err){
-            console.log(err)
+        } catch (err) {
+            console.log(err);
 
-            await sock.sendMessage(chatId,{
+            await sock.sendMessage(chatId, {
                 text: "حصل خطأ في قبول الطلبات 🙂"
-            },{quoted:message})
+            }, { quoted: message });
         }
-
     }
 };
-            
